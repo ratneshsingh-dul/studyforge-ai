@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -8,7 +9,12 @@ from app.auth import router as auth_router
 from app.documents import router as documents_router
 
 settings = get_settings()
-app = FastAPI(title=settings.app_name, version="0.1.0", on_startup=[initialize_database])
+@asynccontextmanager
+async def lifespan(app):
+    initialize_database()
+    yield
+
+app = FastAPI(title="StudyForge AI", version="1.0", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(documents_router)
 
@@ -31,3 +37,4 @@ def readiness() -> dict[str, str]:
 
         raise HTTPException(status_code=503, detail="Database is unavailable") from exc
     return {"status": "ready", "database": "available"}
+

@@ -1,4 +1,6 @@
+import secrets
 from functools import lru_cache
+from pydantic import Field
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -10,7 +12,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite:///./study_assistant.db"
     gemini_api_key: str = ""
-    jwt_secret: str = "dev-only-change-this-secret-before-deployment"
+    gemini_model: str = "gemini-3.8-flash"
+    jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     access_token_minutes: int = 60
     secure_cookies: bool = False
     upload_dir: str = "data/uploads"
@@ -22,3 +25,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
