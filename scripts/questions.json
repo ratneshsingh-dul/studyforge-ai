@@ -1,0 +1,10 @@
+[
+ {"question":"What does BM25 rank?","page":1},
+ {"question":"Why do rare terms matter?","page":1},
+ {"question":"What does recall measure?","page":2},
+ {"question":"How many passages are relevant in the recall example?","page":2},
+ {"question":"When should the assistant abstain?","page":3},
+ {"question":"What does a citation identify?","page":3},
+ {"question":"What are Saturn's rings?","page":null},
+ {"question":"Who composed Carmen?","page":null}
+]
