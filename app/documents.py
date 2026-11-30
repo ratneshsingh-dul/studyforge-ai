@@ -94,3 +94,16 @@ def delete_document(document_id: int, user: CurrentUser, db: Session = Depends(g
     db.delete(document)
     db.commit()
     stored_path.unlink(missing_ok=True)
+
+
+@router.get("/{document_id}/source")
+def source(document_id: int, user: CurrentUser, db: Session = Depends(get_db)):
+    from fastapi.responses import FileResponse
+
+    document = db.scalar(select(Document).where(Document.id == document_id, Document.owner_id == user.id))
+    if document is None:
+        raise HTTPException(404, "Document not found")
+    path = Path(get_settings().upload_dir) / str(user.id) / document.storage_name
+    if not path.is_file():
+        raise HTTPException(404, "Original PDF is unavailable")
+    return FileResponse(path, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
