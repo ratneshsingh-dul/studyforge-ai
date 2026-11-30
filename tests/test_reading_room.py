@@ -1,0 +1,47 @@
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+
+from app.chat import reserve_call
+from app.config import get_settings
+from app.database import get_db, Base
+from app.main import app
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+
+def test_free_demo_and_private_history(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "upload_dir", str(tmp_path))
+    assert client.get("/").status_code == 200
+    client.post("/api/auth/register", json={"email":"owner@example.org","password":"first-session"})
+    sample = client.get("/assets/retrieval-notes.pdf")
+    uploaded = client.post("/api/documents", files={"file":("notes.pdf", sample.content, "application/pdf")})
+    assert uploaded.status_code == 201
+    book = "/api/documents/" + str(uploaded.json()["id"])
+    session_id = client.post(book+"/sessions").json()["id"]
+    messages = f"/api/sessions/{session_id}/messages"
+    result = client.post(messages,json={"question":"What does recall measure?"}).json()
+    assert result["citations"][0]["page_number"] == 2
+    assert client.get(book+"/source").content == sample.content
+    assert client.get(messages).json()[-1]["content"] == result["content"]
+    unsupported = client.post(messages,json={"question":"Where is Atlantis?"}).json()
+    assert unsupported["citations"] == []
+    card = client.get(book+"/revision").json()["cards"][0]
+    assert client.post(book+"/practice",json={"card_id":card["id"],"answer":"incorrect"}).json()["correct"] is False
+    assert client.get(book+"/revision").json()["review_pages"] == [card["page"]]
+    client.post("/api/auth/logout")
+    client.post("/api/auth/register", json={"email":"other@example.org","password":"other-session"})
+    for url in [messages, book+"/revision", book+"/source", book+"/sessions"]:
+        assert client.get(url).status_code == 404
+
+
+def test_quota_is_shared_between_database_sessions():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    for _ in range(3):
+        with Session(engine) as db:
+            reserve_call(db)
+    with Session(engine) as db, pytest.raises(HTTPException) as failure:
+        reserve_call(db)
+    assert failure.value.status_code == 429

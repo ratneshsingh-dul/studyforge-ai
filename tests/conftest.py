@@ -9,7 +9,8 @@ from app.main import app
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr("app.main.initialize_database", lambda: None)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -29,3 +30,4 @@ def client():
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
