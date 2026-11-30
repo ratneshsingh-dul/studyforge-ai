@@ -47,7 +47,7 @@ def generate_grounded_answer(question: str, chunks: list[RetrievedChunk]) -> Gro
     )
     prompt = "SOURCE EXCERPTS\n\n" + "\n\n".join(labeled_sources) + f"\n\nQUESTION\n{question}"
 
-    client = genai.Client(api_key=settings.gemini_api_key, http_options=types.HttpOptions(timeout=25000))
+    client = genai.Client(api_key=settings.gemini_api_key, http_options=types.HttpOptions(timeout=25000, retry_options=types.HttpRetryOptions(attempts=1)))
     try:
         response = client.models.generate_content(
             model=settings.gemini_model,
@@ -55,7 +55,7 @@ def generate_grounded_answer(question: str, chunks: list[RetrievedChunk]) -> Gro
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 temperature=0.2,
-                max_output_tokens=700,
+                max_output_tokens=400,
             ),
         )
         answer_text = (response.text or "").strip()
@@ -85,4 +85,5 @@ def generate_grounded_answer(question: str, chunks: list[RetrievedChunk]) -> Gro
         if str(index) in used_labels
     ]
     return GroundedAnswer(text=answer_text, citations=citations)
+
 

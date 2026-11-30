@@ -79,3 +79,7 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+class ProviderAttempt(Base):
+    __tablename__ = "provider_attempts"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)

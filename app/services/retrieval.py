@@ -26,7 +26,7 @@ def tokenize(text: str) -> list[str]:
 
 def rank_bm25(query: str, documents: list[str], k1: float = 1.5, b: float = 0.75) -> list[float]:
     """Score documents with BM25, a compact lexical retrieval baseline."""
-    query_terms = set(tokenize(query))
+    query_terms = set(tokenize(query)) - set("what how which is are do does did of in for to a an the and why me tell it its that this follow up".split())
     tokenized = [tokenize(document) for document in documents]
     count = len(tokenized)
     if not query_terms or not count:
@@ -100,3 +100,4 @@ def retrieve_chunks(
         if len(results) >= limit:
             break
     return results
+

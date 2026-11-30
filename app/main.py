@@ -38,3 +38,5 @@ def readiness() -> dict[str, str]:
         raise HTTPException(status_code=503, detail="Database is unavailable") from exc
     return {"status": "ready", "database": "available"}
 
+from app.chat import router as chat_router
+app.include_router(chat_router)
