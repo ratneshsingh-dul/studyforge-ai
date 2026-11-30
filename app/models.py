@@ -83,3 +83,11 @@ class Message(Base):
 class ProviderAttempt(Base):
     __tablename__ = "provider_attempts"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
+
+class Practice(Base):
+    __tablename__ = "practice"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), index=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    page: Mapped[int]
+    correct: Mapped[bool]

@@ -40,3 +40,5 @@ def readiness() -> dict[str, str]:
 
 from app.chat import router as chat_router
 app.include_router(chat_router)
+from app.revision import router as revision_router
+app.include_router(revision_router)
