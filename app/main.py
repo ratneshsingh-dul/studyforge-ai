@@ -42,3 +42,14 @@ from app.chat import router as chat_router
 app.include_router(chat_router)
 from app.revision import router as revision_router
 app.include_router(revision_router)
+
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+assets = Path(__file__).parent / "static"
+app.mount("/assets", StaticFiles(directory=assets), name="assets")
+
+@app.get("/", include_in_schema=False)
+def reading_room():
+    return FileResponse(assets / "index.html")
