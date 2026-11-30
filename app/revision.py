@@ -20,6 +20,7 @@ def study_items(db, doc):
     chunks = db.scalars(select(DocumentChunk).where(DocumentChunk.document_id == doc.id)
                        .order_by(DocumentChunk.page_number, DocumentChunk.chunk_index)).all()
     frequency = Counter(w.lower() for chunk in chunks for w in WORDS.findall(chunk.content))
+    passage_counts = Counter(term for c in chunks for term in set(w.lower() for w in WORDS.findall(c.content)))
     items = []
     pages = set()
     for chunk in chunks:
@@ -30,7 +31,7 @@ def study_items(db, doc):
         terms = [w for w in WORDS.findall(line) if w.lower() not in COMMON]
         if not terms:
             continue
-        term = max(terms, key=lambda w: (frequency[w.lower()], len(w)))
+        term = max(terms, key=lambda w: (-passage_counts[w.lower()], frequency[w.lower()], len(w)))
         blank = re.sub(r"\b" + re.escape(term) + r"\b", "____", line, flags=re.I)
         items.append(dict(id=chunk.id, page=chunk.page_number, note=line, prompt=blank, answer=term))
         pages.add(chunk.page_number)
@@ -64,3 +65,4 @@ def grade(doc_id: int, guess: Guess, user: CurrentUser, db: DbSession):
     db.add(Practice(document_id=doc.id, owner_id=user.id, page=card["page"], correct=correct))
     db.commit()
     return {"correct": correct, "answer": card["answer"], "page": card["page"]}
+

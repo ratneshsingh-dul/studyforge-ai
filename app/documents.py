@@ -4,13 +4,13 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import CurrentUser
-from app.models import Document, DocumentChunk
+from app.models import Conversation, Document, DocumentChunk, Practice
 from app.services.pdf_processing import extract_pdf_chunks
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -91,6 +91,10 @@ def delete_document(document_id: int, user: CurrentUser, db: Session = Depends(g
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
     stored_path = Path(get_settings().upload_dir) / str(user.id) / document.storage_name
+    db.execute(delete(Practice).where(Practice.document_id == document.id, Practice.owner_id == user.id))
+    for chat in list(document.conversations):
+        db.delete(chat)
+    db.flush()
     db.delete(document)
     db.commit()
     stored_path.unlink(missing_ok=True)
@@ -107,3 +111,4 @@ def source(document_id: int, user: CurrentUser, db: Session = Depends(get_db)):
     if not path.is_file():
         raise HTTPException(404, "Original PDF is unavailable")
     return FileResponse(path, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
+

@@ -1,12 +1,12 @@
-from pathlib import Path
+
 
 import pytest
 from fastapi import HTTPException
 
 from app.chat import reserve_call
 from app.config import get_settings
-from app.database import get_db, Base
-from app.main import app
+from app.database import Base
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -34,6 +34,10 @@ def test_free_demo_and_private_history(client, tmp_path, monkeypatch):
     client.post("/api/auth/register", json={"email":"other@example.org","password":"other-session"})
     for url in [messages, book+"/revision", book+"/source", book+"/sessions"]:
         assert client.get(url).status_code == 404
+    client.post("/api/auth/login", json={"email":"owner@example.org","password":"first-session"})
+    assert client.delete(book).status_code == 204
+    assert client.get(messages).status_code == 404
+    assert client.get(book+"/source").status_code == 404
 
 
 def test_quota_is_shared_between_database_sessions():
@@ -45,3 +49,4 @@ def test_quota_is_shared_between_database_sessions():
     with Session(engine) as db, pytest.raises(HTTPException) as failure:
         reserve_call(db)
     assert failure.value.status_code == 429
+

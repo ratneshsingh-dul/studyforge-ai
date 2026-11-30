@@ -80,7 +80,7 @@ bind('logout','click',async()=>{await api('auth/logout',{method:'POST'});locatio
 bind('sample','click',sample);
 bind('file','change',async()=>{if(el('file').files[0])await upload(el('file').files[0]);el('file').value='';});
 bind('docs','change',async()=>{doc=Number(el('docs').value);await openBook();});
-bind('remove','click',async()=>{if(confirm('Delete the selected PDF and its indexed passages?')){await api('documents/'+doc,{method:'DELETE'});await loadLibrary();}});
+bind('remove','click',async()=>{if(confirm('Delete this PDF, its conversations, and its practice results?')){await api('documents/'+doc,{method:'DELETE'});await loadLibrary();}});
 bind('newchat','click',async()=>{const c=await api('documents/'+doc+'/sessions',{method:'POST'});await loadSessions(c.id);tab(false);});
 bind('sessions','change',async()=>{session=Number(el('sessions').value);await messages();tab(false);});
 bind('compose','submit',async e=>{
@@ -105,3 +105,4 @@ async function revision(){
 }
 bind('practicetab','click',revision);
 api('auth/me').then(enter).catch(()=>{});
+
