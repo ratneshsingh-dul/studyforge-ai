@@ -83,12 +83,17 @@ def ask(session_id: int, request: Question, user: CurrentUser, db: DbSession):
     query = question
     if previous and set(question.lower().split()) & {"it", "that", "this", "its", "those", "they"}:
         query = previous.content + "\nFollow-up: " + question
-    summary_request = any(word in question.lower() for word in ("summarize", "summarise", "summary", "overview"))
+    broad_request = any(word in question.lower() for word in (
+        "summarize", "summarise", "summary", "overview", "quiz", "test me", "practice questions",
+        "key points", "main topics", "what is this about", "explain this pdf"
+    ))
     chunks = (
         retrieve_document_overview(db, owner_id=user.id, document_id=chat.document_id)
-        if summary_request else
+        if broad_request else
         retrieve_chunks(db, owner_id=user.id, document_id=chat.document_id, question=query, limit=3)
     )
+    if not chunks and request.mode == "gemini":
+        chunks = retrieve_document_overview(db, owner_id=user.id, document_id=chat.document_id)
     citations = []
     if not chunks:
         answer = "I couldn't find supporting information in this PDF."

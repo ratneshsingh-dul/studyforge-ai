@@ -38,7 +38,7 @@ async function loadLibrary(selected){
 async function openBook(){
   const book=library.find(x=>x.id===doc);
   el('title').textContent=book?.original_filename||'Upload your first PDF';
-  for(const id of ['compose','newchat','remove','practicetab'])el(id).hidden=!book;
+  for(const id of ['compose','newchat','remove','practicetab','quick-summary','quick-quiz','quick-concepts'])el(id).hidden=!book;
   el('log').replaceChildren();el('sessions').replaceChildren();session=null;cardIndex=0;tab(false);
   if(!book)return;
   await loadSessions();
@@ -89,6 +89,9 @@ bind('compose','submit',async e=>{
   try{await api('sessions/'+session+'/messages',json({question:el('question').value,mode:e.submitter.value}));el('question').value='';await loadSessions(session);}
   finally{buttons.forEach(b=>b.disabled=false);}
 });
+for(const [id,prompt] of [['quick-summary','Summarize this PDF in 100 words.'],['quick-quiz','Prepare a 5-question multiple-choice quiz from this PDF with an answer key.'],['quick-concepts','Explain the key concepts in this PDF in simple terms.']]){
+  bind(id,'click',()=>{el('question').value=prompt;el('question').focus();});
+}
 bind('asktab','click',()=>tab(false));
 async function revision(){
   tab(true);const data=await api('documents/'+doc+'/revision');

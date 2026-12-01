@@ -73,3 +73,36 @@ def test_gemini_rejects_an_invented_source_label(monkeypatch) -> None:
     with pytest.raises(InvalidCitationError):
         gemini.generate_grounded_answer("What does it do?", [sample_chunk()])
 
+
+
+def test_grouped_citations_map_to_real_pages(monkeypatch) -> None:
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            assert "Create the requested number" in kwargs["contents"]
+            return SimpleNamespace(text="1. What releases energy? Answer: Mitochondria [S1, S2].")
+
+    class FakeClient:
+        models = FakeModels()
+        def __init__(self, api_key, **kwargs): pass
+        def close(self): pass
+
+    monkeypatch.setattr(gemini.genai, "Client", FakeClient)
+    monkeypatch.setattr(gemini, "get_settings", lambda: SimpleNamespace(gemini_api_key="test-key", gemini_model="test-model"))
+    first = sample_chunk()
+    second = RetrievedChunk(10, 4, "biology.pdf", 4, "Cells use energy.", 1.0)
+    answer = gemini.generate_grounded_answer("Prepare a quiz", [first, second])
+    assert [c["page_number"] for c in answer.citations] == [3, 4]
+    assert answer.text.startswith("1.")
+
+def test_grouped_citation_rejects_invented_page(monkeypatch) -> None:
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            return SimpleNamespace(text="Claim [S1, S9].")
+    class FakeClient:
+        models = FakeModels()
+        def __init__(self, api_key, **kwargs): pass
+        def close(self): pass
+    monkeypatch.setattr(gemini.genai, "Client", FakeClient)
+    monkeypatch.setattr(gemini, "get_settings", lambda: SimpleNamespace(gemini_api_key="test-key", gemini_model="test-model"))
+    with pytest.raises(InvalidCitationError):
+        gemini.generate_grounded_answer("Summarize", [sample_chunk()])
