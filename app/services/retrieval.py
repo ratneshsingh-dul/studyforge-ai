@@ -101,3 +101,30 @@ def retrieve_chunks(
             break
     return results
 
+
+
+def retrieve_document_overview(
+    db: Session, *, owner_id: int, document_id: int, max_chars: int = 30000
+) -> list[RetrievedChunk]:
+    """Return page excerpts across a document for broad summary requests."""
+    rows = db.execute(
+        select(DocumentChunk, Document)
+        .join(Document, Document.id == DocumentChunk.document_id)
+        .where(Document.owner_id == owner_id, Document.id == document_id, Document.status == "ready")
+        .order_by(DocumentChunk.page_number, DocumentChunk.chunk_index)
+    ).all()
+    if not rows:
+        return []
+    total = sum(len(chunk.content) for chunk, _ in rows)
+    if total <= max_chars:
+        selected = rows
+    else:
+        # Sample from the entire PDF, including the beginning and end.
+        target = max(2, max_chars // max(1, total // len(rows)))
+        indexes = sorted({round(i * (len(rows) - 1) / (target - 1)) for i in range(target)})
+        selected = [rows[i] for i in indexes]
+    return [
+        RetrievedChunk(chunk.id, document.id, document.original_filename,
+                       chunk.page_number, chunk.content, 1.0)
+        for chunk, document in selected
+    ]

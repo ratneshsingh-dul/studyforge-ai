@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.dependencies import CurrentUser
 from app.models import Conversation, Document, Message, ProviderAttempt
 from app.services.gemini import generate_grounded_answer
-from app.services.retrieval import retrieve_chunks
+from app.services.retrieval import retrieve_chunks, retrieve_document_overview
 
 router = APIRouter(prefix="/api", tags=["study"])
 DAILY_LIMIT = 3
@@ -83,7 +83,12 @@ def ask(session_id: int, request: Question, user: CurrentUser, db: DbSession):
     query = question
     if previous and set(question.lower().split()) & {"it", "that", "this", "its", "those", "they"}:
         query = previous.content + "\nFollow-up: " + question
-    chunks = retrieve_chunks(db, owner_id=user.id, document_id=chat.document_id, question=query, limit=3)
+    summary_request = any(word in question.lower() for word in ("summarize", "summarise", "summary", "overview"))
+    chunks = (
+        retrieve_document_overview(db, owner_id=user.id, document_id=chat.document_id)
+        if summary_request else
+        retrieve_chunks(db, owner_id=user.id, document_id=chat.document_id, question=query, limit=3)
+    )
     citations = []
     if not chunks:
         answer = "I couldn't find supporting information in this PDF."
