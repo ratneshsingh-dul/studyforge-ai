@@ -3,7 +3,7 @@
 import pytest
 from fastapi import HTTPException
 
-from app.chat import reserve_call
+from app.chat import reserve_call, release_call
 from app.config import get_settings
 from app.database import Base
 
@@ -40,13 +40,18 @@ def test_free_demo_and_private_history(client, tmp_path, monkeypatch):
     assert client.get(book+"/source").status_code == 404
 
 
-def test_quota_is_shared_between_database_sessions():
+def test_gemini_allowance_is_per_user_and_failed_calls_are_refunded(monkeypatch):
+    monkeypatch.setattr(get_settings(), "gemini_daily_limit", 2)
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
-    for _ in range(3):
-        with Session(engine) as db:
-            reserve_call(db)
+    with Session(engine) as db:
+        first = reserve_call(db, user_id=1)
+        release_call(db, first)
+        assert reserve_call(db, user_id=1) == first
+        reserve_call(db, user_id=1)
+        assert reserve_call(db, user_id=2)
     with Session(engine) as db, pytest.raises(HTTPException) as failure:
-        reserve_call(db)
+        reserve_call(db, user_id=1)
     assert failure.value.status_code == 429
-
+    assert "2 Gemini requests" in failure.value.detail
+    engine.dispose()

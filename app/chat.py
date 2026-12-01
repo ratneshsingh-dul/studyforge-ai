@@ -14,7 +14,6 @@ from app.services.gemini import generate_grounded_answer
 from app.services.retrieval import retrieve_chunks, retrieve_document_overview
 
 router = APIRouter(prefix="/api", tags=["study"])
-DAILY_LIMIT = 3
 
 
 def owned_document(db, user, doc_id):
@@ -24,16 +23,25 @@ def owned_document(db, user, doc_id):
     return doc
 
 
-def reserve_call(db):
+def reserve_call(db, user_id: int) -> str:
     day = datetime.now(timezone.utc).date().isoformat()
-    for slot in range(DAILY_LIMIT):
-        db.add(ProviderAttempt(id=f"{day}/{slot}"))
+    limit = get_settings().gemini_daily_limit
+    for slot in range(limit):
+        reservation_id = f"{day}/{user_id}/{slot}"
+        db.add(ProviderAttempt(id=reservation_id))
         try:
             db.commit()
-            return
+            return reservation_id
         except IntegrityError:
             db.rollback()
-    raise HTTPException(429, "Today's three Gemini attempts are used. Local evidence is available.")
+    raise HTTPException(429, f"Your {limit} Gemini requests for today are used. Find evidence still works.")
+
+
+def release_call(db, reservation_id: str) -> None:
+    reservation = db.get(ProviderAttempt, reservation_id)
+    if reservation is not None:
+        db.delete(reservation)
+        db.commit()
 
 
 class Question(BaseModel):
@@ -100,11 +108,15 @@ def ask(session_id: int, request: Question, user: CurrentUser, db: DbSession):
     elif request.mode == "gemini":
         if not get_settings().gemini_api_key:
             raise HTTPException(503, "Gemini needs a local API key. Use Find evidence to continue.")
-        reserve_call(db)
+        reservation_id = reserve_call(db, user.id)
         try:
             result = generate_grounded_answer(query, chunks)
         except Exception as exc:
-            raise HTTPException(503, "Gemini could not provide a cited answer. Use Find evidence.") from exc
+            release_call(db, reservation_id)
+            raise HTTPException(503, "Gemini could not provide a cited answer. This did not use a StudyForge daily request. Try again or use Find evidence.") from exc
+        if not result.citations:
+            release_call(db, reservation_id)
+            raise HTTPException(503, "Gemini did not cite a source page. This did not use a StudyForge daily request. Try again or use Find evidence.")
         answer = "Gemini · " + result.text
         citations = result.citations
         for cite in citations:
