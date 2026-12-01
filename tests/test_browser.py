@@ -1,0 +1,114 @@
+"""Headless Brave smoke tests against an isolated local StudyForge server."""
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+import pytest
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+BRAVE = Path(r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe")
+
+@pytest.fixture(scope="module")
+def live_server(tmp_path_factory):
+    if not BRAVE.is_file():
+        pytest.skip("Brave is not installed")
+    temp = tmp_path_factory.mktemp("browser")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    env = os.environ.copy()
+    env.update(DATABASE_URL=f"sqlite:///{(temp / 'test.db').as_posix()}",
+               UPLOAD_DIR=str(temp / "uploads"), GEMINI_API_KEY="",
+               JWT_SECRET="browser-test-secret-only")
+    process = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app",
+                                "--host", "127.0.0.1", "--port", str(port)],
+                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    url = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        if process.poll() is not None:
+            pytest.fail("Browser test server stopped during startup")
+        try:
+            with urlopen(url + "/ready", timeout=.5) as response:
+                if response.status == 200:
+                    break
+        except OSError:
+            time.sleep(.1)
+    else:
+        process.terminate()
+        pytest.fail("Browser test server did not become ready")
+    yield url
+    process.terminate()
+    process.wait(timeout=10)
+
+@pytest.fixture
+def page(live_server):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(BRAVE), headless=True)
+        context = browser.new_context()
+        page = context.new_page()
+        page.goto(live_server)
+        yield page
+        browser.close()
+
+def test_frontend_register_sample_question_and_sign_out(page):
+    page.locator("#email").fill("browser@example.org")
+    page.locator("#password").fill("safe-password-123")
+    page.get_by_role("button", name="Create account").click()
+    expect(page.locator("#identity")).to_have_text("browser@example.org")
+    page.locator("#sample").click()
+    expect(page.locator("#title")).to_have_text("Retrieval field notes.pdf")
+    page.locator("#question").fill("What does recall measure?")
+    page.get_by_role("button", name="Find evidence").click()
+    expect(page.locator("#log")).to_contain_text("Closest passage")
+    page.locator("#logout").click()
+    expect(page.locator("#welcome")).to_be_visible()
+    expect(page.locator("#logout")).to_be_hidden()
+    page.reload()
+    expect(page.locator("#welcome")).to_be_visible()
+
+def test_quick_actions_and_network_failure_message(page):
+    page.locator("#demo").click()
+    expect(page.locator("#quick-summary")).to_be_visible()
+    page.locator("#quick-summary").click()
+    expect(page.locator("#question")).to_have_value("Summarize this PDF in 100 words.")
+    page.locator("#quick-quiz").click()
+    expect(page.locator("#question")).to_have_value("Prepare a 5-question multiple-choice quiz from this PDF with an answer key.")
+    page.route("**/api/auth/logout", lambda route: route.abort())
+    page.locator("#logout").click()
+    expect(page.locator("#status")).to_contain_text("Cannot reach StudyForge")
+    expect(page.locator("#workspace")).to_be_visible()
+    page.unroute("**/api/auth/logout")
+    page.locator("#logout").click()
+    expect(page.locator("#welcome")).to_be_visible()
+
+
+def test_browser_login_validation_revision_and_delete(page):
+    page.locator("#email").fill("actions@example.org")
+    page.locator("#password").fill("safe-password-123")
+    page.get_by_role("button", name="Create account").click()
+    expect(page.locator("#identity")).to_have_text("actions@example.org")
+    page.locator("#sample").click()
+    expect(page.locator("#title")).to_have_text("Retrieval field notes.pdf")
+    page.locator("#practicetab").click()
+    expect(page.locator("#review")).to_be_visible()
+    expect(page.locator("#drill")).to_contain_text("Page")
+    page.locator("#asktab").click()
+    expect(page.locator("#qa")).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#remove").click()
+    expect(page.locator("#title")).to_have_text("Upload your first PDF")
+    page.locator("#logout").click()
+    expect(page.locator("#welcome")).to_be_visible()
+    page.locator("#email").fill("actions@example.org")
+    page.locator("#password").fill("wrong-password")
+    page.get_by_role("button", name="Sign in").click()
+    expect(page.locator("#status")).to_contain_text("incorrect")
+    page.locator("#password").fill("safe-password-123")
+    page.get_by_role("button", name="Sign in").click()
+    expect(page.locator("#identity")).to_have_text("actions@example.org")
+    expect(page.locator("#title")).to_have_text("Upload your first PDF")

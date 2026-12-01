@@ -54,9 +54,8 @@ def login(credentials: Credentials, response: Response, db: DbSession) -> User:
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response) -> Response:
+def logout(response: Response) -> None:
     response.delete_cookie("session_token", path="/", samesite="lax")
-    return response
 
 
 @router.get("/me", response_model=UserPublic)

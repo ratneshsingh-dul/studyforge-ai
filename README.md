@@ -14,7 +14,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open **http://127.0.0.1:8000/** for the reading room or **/docs** for the API. After installation, double-click **Start StudyForge.cmd** to start the server and open the browser on an available local port. Close its terminal to stop it.
+For the one-click demo, double-click **Start StudyForge.cmd**. It starts or reuses the server at **http://127.0.0.1:8765/** and opens Brave. Keep the terminal open while using the site; close it to stop a server started by that terminal. Use the same URL after restarts so old tabs do not point to a dead port. The manual `uvicorn` command above is an alternative on port 8000.
 
 ## Three-minute interview demo
 
@@ -27,11 +27,11 @@ Open **http://127.0.0.1:8000/** for the reading room or **/docs** for the API. A
 
 Copy `.env.example` to `.env` only when the local file does not yet exist. Set `GEMINI_API_KEY` there and choose an available model with `GEMINI_MODEL`. Restart after changing settings. Keep this file local.
 
-**Ask Gemini** sends the question, a bounded follow-up context when applicable, and up to three retrieved passages to Google. Each call uses a short output limit and one SDK attempt. A database constraint enforces three attempts per UTC day across the installation, including provider failures. Google's own quotas can differ. Uploads, local evidence, history and practice use zero provider calls.
+**Ask Gemini** sends the question and relevant text from the selected PDF to Google. Summary, quiz and overview requests use a bounded document overview; focused questions use ranked passages. Each request uses one SDK attempt. StudyForge allows 20 successful Gemini requests per user per UTC day by default (`GEMINI_DAILY_LIMIT`); failed or uncited responses release the app's allowance. Google may still count them against its own separate free-tier limits. Uploads, local evidence, history and recall practice use zero provider calls.
 
 ## Engineering choices
 
-* **Backend and data.** FastAPI serves the browser UI and JSON API from one origin. SQLAlchemy stores accounts, chunks, conversations, citations, quiz attempts and quota reservations in SQLite. The password hash uses Argon2. The server derives ownership from a signed HttpOnly cookie before retrieving material. Set a private, stable JWT_SECRET if logins should survive a server restart.
+* **Backend and data.** FastAPI serves the browser UI and JSON API from one origin. SQLAlchemy stores accounts, chunks, conversations, citations, quiz attempts and quota reservations in SQLite. The password hash uses Argon2. The server derives ownership from a signed HttpOnly cookie before retrieving material. Set a private, stable `JWT_SECRET` in the local `.env` so logins survive a server restart.
 * **Retrieval.** BM25 ranks word matches in the selected document. Local mode quotes the closest passage. Gemini mode asks for a synthesis with source labels and maps used labels to real pages. A valid label establishes provenance. It cannot prove every generated statement follows from its source.
 * **Learning.** Revision notes extract one passage per page, up to 20 pages. Cards blank a term from that passage and grade case-insensitive exact matches. Recommendations reflect pages with recorded mistakes.
 * **Tradeoffs.** This local demo indexes text PDFs synchronously and scores authorized chunks in memory. Image-only scans require OCR. Lexical retrieval can miss paraphrases and can return irrelevant passages on word overlap. The app creates tables on startup. PostgreSQL deployment, migrations for evolving schemas, semantic retrieval, and evaluation on unseen course materials are future work.
@@ -43,6 +43,6 @@ Copy `.env.example` to `.env` only when the local file does not yet exist. Set `
 .\.venv\Scripts\python.exe scripts/evaluate.py
 ```
 
-The suite covers accounts, ownership, PDF parsing, rankings, citation mapping, persistence, grading and the shared quota. Provider tests use a mock. The eight-question fixture has one expected page per answerable question. On the bundled handout, the baseline retrieved the expected page for **6/6** answerable queries and abstained on **2/2** unsupported queries. This small fixture demonstrates the measurement workflow. It does not estimate accuracy on a new course.
+The suite covers accounts, sign-out, ownership, invalid PDFs, rankings, citation mapping, persistence, grading, per-user Gemini allowances, and browser flows in headless Brave. Browser tests skip when Brave is not installed. Provider tests use a mock. The eight-question fixture has one expected page per answerable question. On the bundled handout, the baseline retrieved the expected page for **6/6** answerable queries and abstained on **2/2** unsupported queries. This small fixture demonstrates the measurement workflow. It does not estimate accuracy on a new course.
 
-To repeat the browser rehearsal, install Playwright into the same virtual environment, start the server, and run `python scripts/browser_demo.py --url http://127.0.0.1:8000` with that environment active and Microsoft Edge installed.
+Run `.\.venv\Scripts\python.exe -m pytest -q tests/test_browser.py` for isolated frontend tests in headless Brave. See [TEST_SCENARIOS.md](TEST_SCENARIOS.md) for the failure matrix and manual checks.

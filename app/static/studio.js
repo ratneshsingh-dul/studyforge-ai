@@ -4,7 +4,9 @@ const node = (tag, text) => Object.assign(document.createElement(tag), {textCont
 const json = data => ({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 let doc, session, library=[], cardIndex=0;
 async function api(path, options={}) {
-  const r=await fetch('/api/'+path, options);
+  let r;
+  try{r=await fetch('/api/'+path, options);}
+  catch{throw new Error('Cannot reach StudyForge. Start the app and refresh this tab.');}
   if(r.status===204)return;
   const result=await r.json();
   if(!r.ok)throw new Error(typeof result.detail==='string'?result.detail:'Please check your input.');
