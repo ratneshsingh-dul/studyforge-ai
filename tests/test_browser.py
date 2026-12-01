@@ -126,3 +126,12 @@ def test_browser_login_validation_revision_and_delete(page):
     page.get_by_role("button", name="Sign in").click()
     expect(page.locator("#identity")).to_have_text("actions@example.org")
     expect(page.locator("#title")).to_have_text("Your reading room")
+
+
+def test_evaluation_page_shows_metrics_and_all_cases(page, live_server):
+    page.goto(live_server + "/evaluation")
+    expect(page.locator("#top-score")).to_have_text("6/6")
+    expect(page.locator("#abstain-score")).to_have_text("2/2")
+    expect(page.locator("#mrr")).to_have_text("1.00")
+    expect(page.locator("#case-rows tr")).to_have_count(8)
+    expect(page.locator(".answer-boundary")).to_contain_text("does not assign them a score")

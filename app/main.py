@@ -53,3 +53,8 @@ app.mount("/assets", StaticFiles(directory=assets), name="assets")
 @app.get("/", include_in_schema=False)
 def reading_room():
     return FileResponse(assets / "index.html")
+
+
+@app.get("/evaluation", include_in_schema=False)
+def evaluation_page():
+    return FileResponse(assets / "evaluation.html")

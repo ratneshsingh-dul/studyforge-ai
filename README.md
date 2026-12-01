@@ -29,6 +29,22 @@ Copy `.env.example` to `.env` only when the local file does not yet exist. Set `
 
 **Ask Gemini** sends the question and relevant text from the selected PDF to Google. Summary, quiz and overview requests use a bounded document overview; focused questions use ranked passages. Each request uses one SDK attempt. StudyForge allows 20 successful Gemini requests per user per UTC day by default (`GEMINI_DAILY_LIMIT`); failed or uncited responses release the app's allowance. Google may still count them against its own separate free-tier limits. Uploads, local evidence, history and recall practice use zero provider calls.
 
+## Evaluation and interview talking points
+
+Open **http://127.0.0.1:8765/evaluation** for the dedicated results page.
+
+![StudyForge evaluation page with retrieval metrics and per-question evidence](evaluation-preview.png) Recreate its snapshot with:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/evaluate.py --write-report
+```
+
+To evaluate a different text PDF locally, create a JSON array like `[{"question":"...","page":2},{"question":"...","page":null}]` and run `scripts/evaluate.py --pdf your-file.pdf --questions your-questions.json`. The `null` label marks an unsupported question. This stays local and does not call Gemini.
+
+The bundled three-page handout has six answerable page-label questions and two unrelated questions. On this fixture, top-page accuracy, Precision@1, Recall@1, Recall@3, MRR, nDCG@3, and unsupported-query abstention are all **1.00**. Ranking time is recorded per run and varies by machine. These figures are a reproducible smoke benchmark on a tiny dataset, not a claim about unseen PDFs or Gemini-generated answers. The evaluation page shows every case and calls out unmeasured faithfulness and answer relevance.
+
+Resume wording you can defend: **Built a PDF-grounded study assistant with owner-scoped BM25 retrieval, page-level citations, Gemini synthesis, and a reproducible retrieval benchmark (6/6 top-page hits; 2/2 unsupported-query abstentions on an eight-question handout).**
+
 ## Engineering choices
 
 * **Backend and data.** FastAPI serves the browser UI and JSON API from one origin. SQLAlchemy stores accounts, chunks, conversations, citations, quiz attempts and quota reservations in SQLite. The password hash uses Argon2. The server derives ownership from a signed HttpOnly cookie before retrieving material. Set a private, stable `JWT_SECRET` in the local `.env` so logins survive a server restart.
