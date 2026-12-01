@@ -39,7 +39,8 @@ async function loadLibrary(selected){
 }
 async function openBook(){
   const book=library.find(x=>x.id===doc);
-  el('title').textContent=book?.original_filename||'Upload your first PDF';
+  el('title').textContent=book?.original_filename||'Your reading room';
+  el('book-meta').textContent=book?`${book.page_count} ${book.page_count===1?'page':'pages'} · Ready to explore`:'Add a PDF to start your notebook.';
   for(const id of ['compose','newchat','remove','practicetab','quick-summary','quick-quiz','quick-concepts'])el(id).hidden=!book;
   el('log').replaceChildren();el('sessions').replaceChildren();session=null;cardIndex=0;tab(false);
   if(!book)return;
@@ -54,9 +55,11 @@ async function loadSessions(selected){
 async function messages(){
   const log=el('log'); log.replaceChildren();
   const all=session?await api('sessions/'+session+'/messages'):[];
-  if(!all.length)log.append(node('p','Start a conversation about this PDF.'));
+  if(!all.length)log.append(node('p','No questions yet. Start with whatever you are wondering about.'));
   for(const m of all){
-    const block=node('article','');block.append(node('strong',m.role==='user'?'You':'StudyForge'),node('p',m.content));
+    const block=node('article','');block.className=m.role==='user'?'user-message':'assistant-message';
+    block.append(node('strong',m.role==='user'?'Your question':'From your notes'),node('p',m.content));
+    if(m.role==='assistant'){const tools=node('div',''),copy=node('button','Copy answer');tools.className='message-tools';copy.className='copy-answer';copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(m.content);copy.textContent='Copied ✓';setTimeout(()=>copy.textContent='Copy answer',1800);}catch{el('status').textContent='Could not copy this answer.';}};tools.append(copy);block.append(tools);}
     for(const c of m.citations){
       const detail=node('details',''),link=node('a','Open original PDF at page '+c.page_number+' ↗');
       link.href='/api/documents/'+c.document_id+'/source#page='+c.page_number;link.target='_blank';link.rel='noopener';
@@ -74,7 +77,7 @@ async function upload(file){
 async function sample(){
   const r=await fetch('/assets/retrieval-notes.pdf');if(!r.ok)throw Error('Sample unavailable.');
   await upload(new File([await r.blob()],'Retrieval field notes.pdf',{type:'application/pdf'}));
-  el('question').value='What does recall measure?';
+  el('question').value='What does recall measure?';updateQuestionCount();
 }
 bind('auth','submit',async e=>enter(await api('auth/'+e.submitter.value,json({email:el('email').value,password:el('password').value}))));
 bind('demo','click',async()=>{const id=crypto.randomUUID();await enter(await api('auth/register',json({email:'demo-'+id+'@example.com',password:crypto.randomUUID()})));el('identity').textContent='Guest notebook';await sample();});
@@ -88,11 +91,11 @@ bind('sessions','change',async()=>{session=Number(el('sessions').value);await me
 bind('compose','submit',async e=>{
   if(!session)session=(await api('documents/'+doc+'/sessions',{method:'POST'})).id;
   const buttons=[...el('compose').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
-  try{await api('sessions/'+session+'/messages',json({question:el('question').value,mode:e.submitter.value}));el('question').value='';await loadSessions(session);}
+  try{await api('sessions/'+session+'/messages',json({question:el('question').value,mode:e.submitter.value}));el('question').value='';updateQuestionCount();await loadSessions(session);}
   finally{buttons.forEach(b=>b.disabled=false);}
 });
 for(const [id,prompt] of [['quick-summary','Summarize this PDF in 100 words.'],['quick-quiz','Prepare a 5-question multiple-choice quiz from this PDF with an answer key.'],['quick-concepts','Explain the key concepts in this PDF in simple terms.']]){
-  bind(id,'click',()=>{el('question').value=prompt;el('question').focus();});
+  bind(id,'click',()=>{el('question').value=prompt;updateQuestionCount();el('question').focus();});
 }
 bind('asktab','click',()=>tab(false));
 async function revision(){
@@ -109,5 +112,12 @@ async function revision(){
   next.onclick=()=>{cardIndex++;revision().catch(e=>el('status').textContent=e.message);};
 }
 bind('practicetab','click',revision);
+function updateQuestionCount(){el('question-count').textContent=el('question').value.length+' / 500';}
+el('question').addEventListener('input',updateQuestionCount);
+el('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();el('compose').requestSubmit(el('compose').querySelector('button[value="gemini"]'));}});
+const dropzone=el('dropzone');
+for(const type of ['dragenter','dragover'])dropzone.addEventListener(type,e=>{e.preventDefault();dropzone.classList.add('dragover');});
+for(const type of ['dragleave','dragend'])dropzone.addEventListener(type,e=>{e.preventDefault();dropzone.classList.remove('dragover');});
+dropzone.addEventListener('drop',async e=>{e.preventDefault();dropzone.classList.remove('dragover');const file=e.dataTransfer?.files?.[0];if(!file)return;el('status').textContent='Adding your PDF…';try{await upload(file);el('status').textContent='PDF added to your library.';}catch(err){el('status').textContent=err.message;}});
 api('auth/me').then(enter).catch(()=>{});
 

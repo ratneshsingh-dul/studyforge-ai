@@ -63,8 +63,12 @@ def test_frontend_register_sample_question_and_sign_out(page):
     page.locator("#sample").click()
     expect(page.locator("#title")).to_have_text("Retrieval field notes.pdf")
     page.locator("#question").fill("What does recall measure?")
-    page.get_by_role("button", name="Find evidence").click()
+    expect(page.locator("#question-count")).to_have_text("25 / 500")
+    page.get_by_role("button", name="Find in my notes").click()
     expect(page.locator("#log")).to_contain_text("Closest passage")
+    expect(page.locator("#question-count")).to_have_text("0 / 500")
+    page.get_by_role("button", name="Copy answer").click()
+    expect(page.get_by_role("button", name="Copied")).to_be_visible()
     page.locator("#logout").click()
     expect(page.locator("#welcome")).to_be_visible()
     expect(page.locator("#logout")).to_be_hidden()
@@ -74,10 +78,20 @@ def test_frontend_register_sample_question_and_sign_out(page):
 def test_quick_actions_and_network_failure_message(page):
     page.locator("#demo").click()
     expect(page.locator("#quick-summary")).to_be_visible()
+    page.evaluate("""async () => {
+      const bytes = await (await fetch('/assets/retrieval-notes.pdf')).blob();
+      const file = new File([bytes], 'dropped-notes.pdf', {type:'application/pdf'});
+      const transfer = new DataTransfer(); transfer.items.add(file);
+      document.querySelector('#dropzone').dispatchEvent(new DragEvent('drop', {bubbles:true, dataTransfer:transfer}));
+    }""")
+    expect(page.locator("#title")).to_have_text("dropped-notes.pdf")
     page.locator("#quick-summary").click()
     expect(page.locator("#question")).to_have_value("Summarize this PDF in 100 words.")
     page.locator("#quick-quiz").click()
     expect(page.locator("#question")).to_have_value("Prepare a 5-question multiple-choice quiz from this PDF with an answer key.")
+    expect(page.locator("#question-count")).not_to_have_text("0 / 500")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.route("**/api/auth/logout", lambda route: route.abort())
     page.locator("#logout").click()
     expect(page.locator("#status")).to_contain_text("Cannot reach StudyForge")
@@ -101,7 +115,7 @@ def test_browser_login_validation_revision_and_delete(page):
     expect(page.locator("#qa")).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
     page.locator("#remove").click()
-    expect(page.locator("#title")).to_have_text("Upload your first PDF")
+    expect(page.locator("#title")).to_have_text("Your reading room")
     page.locator("#logout").click()
     expect(page.locator("#welcome")).to_be_visible()
     page.locator("#email").fill("actions@example.org")
@@ -111,4 +125,4 @@ def test_browser_login_validation_revision_and_delete(page):
     page.locator("#password").fill("safe-password-123")
     page.get_by_role("button", name="Sign in").click()
     expect(page.locator("#identity")).to_have_text("actions@example.org")
-    expect(page.locator("#title")).to_have_text("Upload your first PDF")
+    expect(page.locator("#title")).to_have_text("Your reading room")

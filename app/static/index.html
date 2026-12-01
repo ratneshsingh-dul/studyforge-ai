@@ -1,8 +1,63 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StudyForge AI · Reading room</title><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/studio.js"></script></head><body>
-<header><a href="/" class="brand">StudyForge <em>AI</em></a><span id="identity"></span><button id="logout" hidden>Sign out</button></header>
-<main><section id="welcome"><article><p class="eyebrow">THE READING ROOM</p><h1>Study with the<br><i>source open.</i></h1><p class="intro">Ask questions of your PDFs, trace answers to the page, and practise what you’ve learned.</p><button class="primary" id="demo">Explore the sample notebook →</button></article>
-<form id="auth"><h2>Your library</h2><label>Email<input type="email" id="email" required autocomplete="email"></label><label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password"></label><div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div></form></section>
-<section id="workspace" hidden><aside><p class="eyebrow">LIBRARY</p><label>Study material<select id="docs"></select></label><label class="upload">Upload PDF<input id="file" type="file" accept=".pdf"></label><button id="sample">Load sample PDF</button><button id="remove">Delete selected PDF</button><hr><label>Saved conversation<select id="sessions"></select></label><button id="newchat">New conversation</button></aside>
-<article id="desk"><p class="eyebrow">MY NOTEBOOK</p><h1 id="title">Your reading room</h1><div class="row tabs"><button id="asktab">Questions</button><button id="practicetab">Revision & practice</button></div><section id="qa"><div id="log"></div><div class="row quick-actions"><button id="quick-summary" type="button">Summarize PDF</button><button id="quick-quiz" type="button">Create a quiz</button><button id="quick-concepts" type="button">Explain key concepts</button></div><form id="compose"><label>Question<textarea id="question" maxlength="500" required placeholder="What does recall measure?"></textarea></label><div class="row"><button class="primary" value="local">Find evidence</button><button value="gemini">Ask Gemini ↗</button></div><small>Find evidence searches locally. Ask Gemini sends relevant PDF text to Google, using a document overview for summaries and quizzes.</small></form></section>
-<section id="review" hidden><h2>Revision notes</h2><div id="notes"></div><h2>Recall practice</h2><p id="score"></p><div id="drill"></div></section></article></section>
-<p role="status" aria-live="polite" id="status"></p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1e8">
+  <title>StudyForge · Your study desk</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/studio.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="StudyForge home"><span class="brand-mark">sf.</span><span>StudyForge<small>your study desk</small></span></a>
+    <span class="header-note">Read. Question. Remember.</span>
+    <div class="account"><span id="identity"></span><button id="logout" hidden>Sign out <span aria-hidden="true">↗</span></button></div>
+  </header>
+  <main>
+    <section id="welcome">
+      <div class="welcome-copy">
+        <div class="welcome-stamp"><span class="live-dot"></span> YOUR SPACE TO LEARN</div>
+        <h1>Make sense of<br><em>what you read.</em></h1>
+        <p class="intro">Bring a PDF. Ask the question you actually have. Keep the page close, then turn what you learned into practice.</p>
+        <button class="primary" id="demo">Take a look around <span aria-hidden="true">↗</span></button>
+        <div class="welcome-steps"><span><b>01</b> Add your notes</span><span><b>02</b> Ask & explore</span><span><b>03</b> Practice it</span></div>
+      </div>
+      <form id="auth" class="auth-card">
+        <span class="card-number">YOUR NOTEBOOK / 01</span>
+        <h2>Your notes are waiting.</h2>
+        <p>Sign in to keep your PDFs and questions together.</p>
+        <label>Email<input type="email" id="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"></label>
+        <div class="row"><button class="primary" value="login">Sign in</button><button value="register">Create account</button></div>
+        <small>Just exploring? Use the sample notebook on the left.</small>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <aside class="library-panel">
+        <div class="side-heading"><span class="section-index">01 / YOUR SHELF</span><h2>Library</h2><p>Everything you are studying, in one place.</p></div>
+        <label class="field-label">Study material<select id="docs"></select></label>
+        <div id="dropzone" class="dropzone"><span class="drop-icon" aria-hidden="true">＋</span><span><strong>Add a PDF</strong><small>Choose a file or drop it here</small></span><input id="file" type="file" accept=".pdf" aria-label="Upload PDF"></div>
+        <button id="sample" class="text-button">Try the sample PDF <span aria-hidden="true">↗</span></button>
+        <button id="remove" class="text-button danger">Delete selected PDF</button>
+        <div class="side-divider"></div>
+        <div class="side-heading compact"><span class="section-index">02 / YOUR THREADS</span><h2>Conversations</h2></div>
+        <label class="field-label">Saved conversation<select id="sessions"></select></label>
+        <button id="newchat" class="new-chat">＋ New conversation</button>
+        <div class="side-foot"><span class="live-dot"></span> Your library stays here. Gemini sees only text you choose to send.</div>
+      </aside>
+      <article id="desk">
+        <div class="desk-top"><div><span class="section-index">YOUR OPEN NOTEBOOK</span><h1 id="title">Your reading room</h1><p id="book-meta">Choose a PDF to begin.</p></div></div>
+        <div class="row tabs" role="group" aria-label="Study view"><button id="asktab">Ask & explore</button><button id="practicetab">Revision & practice</button></div>
+        <section id="qa">
+          <div id="log" aria-live="polite"></div>
+          <div class="prompt-area"><span class="section-index">NEED A STARTING POINT?</span><div class="row quick-actions"><button id="quick-summary" type="button">Summarize PDF</button><button id="quick-quiz" type="button">Create a quiz</button><button id="quick-concepts" type="button">Explain key concepts</button></div></div>
+          <form id="compose"><div class="compose-head"><label for="question">What are you curious about?</label><span id="question-count">0 / 500</span></div><textarea id="question" maxlength="500" required placeholder="Try: What does recall measure?"></textarea><div class="compose-actions"><div class="row"><button class="primary" value="local">Find in my notes</button><button value="gemini">Ask Gemini <span aria-hidden="true">↗</span></button></div><span class="key-hint">Ctrl + Enter to ask Gemini</span></div><small>Find in my notes stays local. Gemini sends relevant PDF text to Google.</small></form>
+        </section>
+        <section id="review" hidden><div class="review-intro"><span class="section-index">MAKE IT STICK</span><h2>A little practice goes a long way.</h2><p>Review what stood out, then test yourself one card at a time.</p></div><h3>Notes from the pages</h3><div id="notes"></div><h3>Recall practice</h3><p id="score"></p><div id="drill"></div></section>
+      </article>
+    </section>
+    <p role="status" aria-live="polite" id="status"></p>
+  </main>
+</body>
+</html>
