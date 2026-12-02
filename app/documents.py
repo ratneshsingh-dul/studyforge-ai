@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.dependencies import CurrentUser
-from app.models import Conversation, Document, DocumentChunk, Practice
+from app.models import ChunkEmbedding, Conversation, Document, DocumentChunk, Practice
 from app.services.pdf_processing import extract_pdf_chunks
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -91,6 +91,8 @@ def delete_document(document_id: int, user: CurrentUser, db: Session = Depends(g
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
     stored_path = Path(get_settings().upload_dir) / str(user.id) / document.storage_name
+    chunk_ids = select(DocumentChunk.id).where(DocumentChunk.document_id == document.id)
+    db.execute(delete(ChunkEmbedding).where(ChunkEmbedding.chunk_id.in_(chunk_ids)))
     db.execute(delete(Practice).where(Practice.document_id == document.id, Practice.owner_id == user.id))
     for chat in list(document.conversations):
         db.delete(chat)

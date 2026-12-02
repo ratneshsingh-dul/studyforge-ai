@@ -123,7 +123,7 @@ def ask(session_id: int, request: Question, user: CurrentUser, db: DbSession):
             cite["excerpt"] = next(c.content for c in chunks if c.chunk_id == cite["chunk_id"])
     else:
         top = chunks[0]
-        answer = "Closest passage · " + top.content + " [S1]"
+        answer = ("Hybrid match · " if top.retrieval_mode == "hybrid" else "Closest passage · ") + top.content + " [S1]"
         citations = [dict(source_label="S1", filename=top.filename, page_number=top.page_number,
                           document_id=top.document_id, chunk_id=top.chunk_id, excerpt=top.content)]
     if previous is None:

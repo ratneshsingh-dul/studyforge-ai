@@ -91,3 +91,10 @@ class Practice(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     page: Mapped[int]
     correct: Mapped[bool]
+
+
+class ChunkEmbedding(Base):
+    __tablename__ = "chunk_embeddings"
+    chunk_id: Mapped[int] = mapped_column(ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True)
+    model_name: Mapped[str] = mapped_column(String(80))
+    vector: Mapped[list[float]] = mapped_column(JSON)

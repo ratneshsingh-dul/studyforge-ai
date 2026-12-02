@@ -1,14 +1,14 @@
 {
-  "evaluated_at_utc": "2026-12-01T12:31:27+00:00",
+  "evaluated_at_utc": "2026-12-02T09:55:41+00:00",
   "fixture": "Bundled three-page Retrieval field notes PDF",
-  "method": "BM25 lexical ranking; highest-scoring page; abstain when every score is zero",
+  "method": "Hybrid reciprocal-rank fusion of BM25 and Gemini embedding cosine similarity",
   "pages": 3,
-  "questions": 8,
-  "top_page_correct": 6,
-  "answerable_questions": 6,
+  "questions": 9,
+  "top_page_correct": 7,
+  "answerable_questions": 7,
   "unsupported_abstained": 2,
   "unsupported_questions": 2,
-  "ranking_time_ms": 0.697,
+  "ranking_time_ms": 0.924,
   "metrics": {
     "precision_at_1": 1.0,
     "recall_at_1": 1.0,
@@ -47,6 +47,13 @@
       "correct": true
     },
     {
+      "question": "How much of the useful material was found?",
+      "expected_page": 2,
+      "predicted_page": 2,
+      "rank": 1,
+      "correct": true
+    },
+    {
       "question": "When should the assistant abstain?",
       "expected_page": 3,
       "predicted_page": 3,
@@ -74,5 +81,18 @@
       "rank": null,
       "correct": true
     }
-  ]
+  ],
+  "bm25_baseline": {
+    "top_page_correct": 6,
+    "answerable_questions": 7,
+    "metrics": {
+      "precision_at_1": 0.8571,
+      "recall_at_1": 0.8571,
+      "recall_at_3": 0.8571,
+      "mrr": 0.8571,
+      "ndcg_at_3": 0.8571,
+      "abstention_accuracy": 1.0
+    },
+    "ranking_time_ms": 0.924
+  }
 }

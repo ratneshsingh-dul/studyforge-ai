@@ -31,3 +31,10 @@ def client(monkeypatch):
         app.dependency_overrides.clear()
         engine.dispose()
 
+
+
+@pytest.fixture(autouse=True)
+def no_live_embedding_calls(monkeypatch):
+    """Unit and browser tests must never spend the user's embedding quota."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "hybrid_retrieval", False)

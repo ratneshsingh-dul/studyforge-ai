@@ -7,7 +7,8 @@ fetch('/assets/evaluation-results.json').then(response => {if(!response.ok)throw
   byId('abstain-score').textContent = `${report.unsupported_abstained}/${report.unsupported_questions}`;
   byId('abstain-note').textContent = `${pct(report.unsupported_abstained,report.unsupported_questions)}% correct abstention on unsupported questions`;
   byId('abstain-bar').style.width = pct(report.unsupported_abstained,report.unsupported_questions)+'%';
-  byId('timing').textContent = `${report.ranking_time_ms.toFixed(2)} ms`;
+  byId('timing').textContent = `${report.bm25_baseline.top_page_correct}/${report.bm25_baseline.answerable_questions}`;
+  byId('question-total').textContent = report.questions;
   for(const [key,id] of [['precision_at_1','precision-1'],['recall_at_1','recall-1'],['recall_at_3','recall-3'],['mrr','mrr'],['ndcg_at_3','ndcg-3']]){
     byId(id).textContent = report.metrics[key].toFixed(2);
   }
