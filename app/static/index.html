@@ -3,15 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f1e8">
+  <meta name="theme-color" content="#121011">
   <title>StudyForge · Your study desk</title>
   <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/opening.css">
+  <link rel="stylesheet" href="/assets/theme-night.css">
+  <script defer src="/assets/opening.js"></script>
+  <script defer src="/assets/ambient.js"></script>
   <script defer src="/assets/studio.js"></script>
 </head>
-<body>
+<body><canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <section id="opening" class="opening" aria-label="StudyForge opening" hidden>
+    <canvas id="opening-canvas" aria-hidden="true"></canvas>
+    <div class="opening-top"><span class="opening-brand">sf<span>.</span> <small>STUDYFORGE</small></span><button id="opening-skip" type="button">Skip intro ↗</button></div>
+    <div class="opening-stage">
+      <div class="opening-orbit orbit-one" aria-hidden="true"></div><div class="opening-orbit orbit-two" aria-hidden="true"></div>
+      <div class="opening-page page-one" aria-hidden="true"><span>01 / SOURCE</span><i></i><i></i><i></i><i></i></div>
+      <div class="opening-page page-two" aria-hidden="true"><span>02 / QUESTION</span><b>What does<br>it mean?</b><i></i><i></i></div>
+      <div class="opening-copy"><p class="opening-label">YOUR NOTES, IN MOTION</p><h1>Ideas connect.<br><em>Understanding clicks.</em></h1><p>Tap anywhere to make a connection.</p><button id="opening-enter" class="opening-enter" type="button">Open my desk <span aria-hidden="true">↗</span></button></div>
+      <div class="opening-answer" aria-hidden="true"><span>03 / ANSWER</span><strong>Find the thread.</strong><i></i><i></i><i></i></div>
+    </div>
+    <div class="opening-bottom"><span>CLICK TO SPARK A CONNECTION</span><span>READ · QUESTION · UNDERSTAND</span></div>
+  </section>
   <header class="site-header">
     <a href="/" class="brand" aria-label="StudyForge home"><span class="brand-mark">sf.</span><span>StudyForge<small>your study desk</small></span></a>
 
+    <button id="replay-opening" class="replay-opening" type="button">Replay intro ✦</button>
     <a class="evaluation-link" href="/evaluation">Evaluation</a>
     <div class="account"><span id="identity"></span><button id="logout" hidden>Sign out <span aria-hidden="true">↗</span></button></div>
   </header>

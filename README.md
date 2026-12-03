@@ -2,7 +2,11 @@
 
 StudyForge turns a student's PDFs into a private reading room. Search a passage, open its original page, save a conversation, or practise the material with scored recall cards. The sample notebook runs on a laptop without a cloud account.
 
-![StudyForge showing a saved question and the evidence on page two of the sample PDF](demo-preview.png)
+![StudyForge dark study workspace](theme-workspace-preview.png)
+
+The reading room, account screen, and evaluation dashboard share the black and red visual system. A first-visit animated opening connects source, question, and answer; clicking creates sparks, and **Replay intro** brings it back. Motion is reduced automatically when the browser requests reduced motion.
+
+![Interactive StudyForge opening](opening-preview.png)
 
 ## Run locally
 
@@ -33,7 +37,9 @@ Copy `.env.example` to `.env` only when the local file does not yet exist. Set `
 
 Open **http://127.0.0.1:8765/evaluation** for the dedicated results page.
 
-![StudyForge evaluation page with retrieval metrics and per-question evidence](evaluation-preview.png) Recreate its hybrid snapshot with a configured Gemini key (the public handout text is sent for embedding) using:
+![StudyForge evaluation page with retrieval metrics and per-question evidence](theme-evaluation-preview.png)
+
+Recreate its hybrid snapshot with a configured Gemini key (the public handout text is sent for embedding) using:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/evaluate.py --write-report
@@ -59,6 +65,6 @@ Resume wording you can defend: **Built a PDF-grounded study assistant with owner
 .\.venv\Scripts\python.exe scripts/evaluate.py
 ```
 
-The suite covers accounts, sign-out, ownership, invalid PDFs, hybrid fusion and caching, citation mapping, persistence, grading, per-user Gemini allowances, and browser flows in headless Brave. Browser tests skip when Brave is not installed. Provider tests use a mock. The nine-question fixture has one expected page per answerable question. On the bundled handout, the baseline retrieved the expected page for **7/7** answerable queries and abstained on **2/2** unsupported queries. This small fixture demonstrates the measurement workflow. It does not estimate accuracy on a new course.
+The suite covers accounts, sign-out, ownership, invalid PDFs, hybrid fusion and caching, citation mapping, persistence, grading, per-user Gemini allowances, and browser flows in headless Brave. Browser tests skip when Brave is not installed. Provider tests use a mock. The nine-question fixture has one expected page per answerable question. On the bundled handout, hybrid retrieval found the expected page for **7/7** answerable queries; keyword-only BM25 found **6/7**. Both abstained on **2/2** unsupported queries. This small fixture demonstrates the measurement workflow. It does not estimate accuracy on a new course.
 
 Run `.\.venv\Scripts\python.exe -m pytest -q tests/test_browser.py` for isolated frontend tests in headless Brave. See [TEST_SCENARIOS.md](TEST_SCENARIOS.md) for the failure matrix and manual checks.

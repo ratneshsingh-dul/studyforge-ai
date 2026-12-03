@@ -51,6 +51,7 @@ def page(live_server):
         browser = playwright.chromium.launch(executable_path=str(BRAVE), headless=True)
         context = browser.new_context()
         page = context.new_page()
+        page.add_init_script("sessionStorage.setItem('studyforge-intro-seen','1')")
         page.goto(live_server)
         yield page
         browser.close()
@@ -77,6 +78,7 @@ def test_frontend_register_sample_question_and_sign_out(page):
 
 def test_quick_actions_and_network_failure_message(page):
     page.locator("#demo").click()
+    expect(page.locator("#title")).to_have_text("Retrieval field notes.pdf")
     expect(page.locator("#quick-summary")).to_be_visible()
     page.evaluate("""async () => {
       const bytes = await (await fetch('/assets/retrieval-notes.pdf')).blob();
@@ -135,3 +137,35 @@ def test_evaluation_page_shows_metrics_and_all_cases(page, live_server):
     expect(page.locator("#mrr")).to_have_text("1.00")
     expect(page.locator("#case-rows tr")).to_have_count(9)
     expect(page.locator(".answer-boundary")).to_contain_text("does not assign them a score")
+    expect(page.locator("#ambient-canvas")).to_be_attached()
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator(".table-hint")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.locator(".table-wrap").evaluate("(el) => el.scrollWidth > el.clientWidth")
+
+
+def test_opening_is_interactive_and_can_be_replayed(live_server):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(BRAVE), headless=True)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(live_server)
+        expect(page.locator("#opening")).to_be_visible()
+        page.locator("#opening").click(position={"x": 500, "y": 300})
+        expect(page.locator("#opening")).to_have_class(__import__("re").compile("is-hit"))
+        page.locator("#opening-enter").click()
+        expect(page.locator("#opening")).to_be_hidden(timeout=3000)
+        page.locator("#replay-opening").click()
+        expect(page.locator("#opening")).to_be_visible()
+        page.locator("#opening-skip").click()
+        expect(page.locator("#opening")).to_be_hidden()
+        page.reload()
+        expect(page.locator("#opening")).to_be_hidden()
+        browser.close()
+
+def test_opening_respects_reduced_motion(live_server):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=str(BRAVE), headless=True)
+        page = browser.new_page(reduced_motion="reduce")
+        page.goto(live_server)
+        expect(page.locator("#opening")).to_be_hidden()
+        browser.close()
